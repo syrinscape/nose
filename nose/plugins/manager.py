@@ -48,7 +48,6 @@ you wish to make available. Make sure to call
 other than ``PluginManager``.
 
 """
-import inspect
 import logging
 import os
 import sys
@@ -58,6 +57,7 @@ import nose.config
 from nose.failure import Failure
 from nose.plugins.base import IPluginInterface
 from nose.pyversion import sort_list
+from nose.util import getargspec
 
 try:
     import cPickle as pickle
@@ -105,7 +105,7 @@ class PluginProxy(object):
         meth = getattr(plugin, call, None)
         if meth is not None:
             if call == 'loadTestsFromModule' and \
-                    len(inspect.getargspec(meth)[0]) == 2:
+                    len(getargspec(meth).args) == 2:
                 orig_meth = meth
                 meth = lambda module, path, **kwargs: orig_meth(module)
             self.plugins.append((plugin, meth))
