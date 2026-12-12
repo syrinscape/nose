@@ -1,7 +1,7 @@
 import sys
 from setuptools import setup as _setup
 
-py3_args = ['use_2to3', 'convert_2to3_doctests', 'use_2to3_fixers', 'test_dirs', 'test_build_dir', 'doctest_exts', 'pyversion_patching']
+py3_args = ['test_dirs', 'test_build_dir', 'doctest_exts', 'pyversion_patching']
 
 if sys.version_info < (3,):
     # Remove any Python-3.x-only arguments (so they don't generate complaints
@@ -18,7 +18,6 @@ else:
     import logging
     from setuptools import Distribution as _Distribution
     from distutils.core import Command
-    from setuptools.command.build_py import Mixin2to3
     from distutils import dir_util, file_util, log
     import setuptools.command.test
     from pkg_resources import normalize_path
@@ -68,8 +67,8 @@ else:
             self.pyversion_patching = False
             _Distribution.__init__(self, attrs)
 
-    class BuildTestsCommand (Command, Mixin2to3):
-        # Create mirror copy of tests, convert all .py files using 2to3
+    class BuildTestsCommand (Command):
+        # Only the legacy tests and doctests still need 2to3.
         user_options = []
 
         def initialize_options(self):
@@ -83,7 +82,6 @@ else:
             self.test_base = test_base
 
         def run(self):
-            use_2to3 = getattr(self.distribution, 'use_2to3', False)
             test_dirs = getattr(self.distribution, 'test_dirs', [])
             test_base = self.test_base
             bpy_cmd = self.get_finalized_command("build_py")
@@ -106,15 +104,17 @@ else:
                                           update=True)
                     if copied:
                         modified.append(dstfile)
-                        if fn.endswith('.py'):
+                        if testdir != 'nose' and fn.endswith('.py'):
                             py_modified.append(dstfile)
                         for ext in self.distribution.doctest_exts:
                             if fn.endswith(ext):
                                 doc_modified.append(dstfile)
                                 break
-            if use_2to3:
-                self.run_2to3(py_modified)
-                self.run_2to3(doc_modified, True)
+            from lib2to3.refactor import RefactoringTool, get_fixers_from_package
+
+            converter = RefactoringTool(get_fixers_from_package("lib2to3.fixes"))
+            converter.refactor(py_modified, write=True)
+            converter.refactor(doc_modified, write=True, doctests_only=True)
             if self.distribution.pyversion_patching:
                 if patch is not None:
                     for file in modified:

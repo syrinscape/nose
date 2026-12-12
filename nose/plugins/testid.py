@@ -99,10 +99,7 @@ import os
 from nose.plugins import Plugin
 from nose.util import src, set
 
-try:
-    from cPickle import dump, load
-except ImportError:
-    from pickle import dump, load
+from pickle import dump, load
 
 log = logging.getLogger(__name__)
 
@@ -198,7 +195,7 @@ class TestId(Plugin):
                 self.ids, self.tests, self.failed, self.source_names,
                 self.idfile)
             fh.close()
-        except ValueError, e:
+        except ValueError as e:
             # load() may throw a ValueError when reading the ids file, if it
             # was generated with a newer version of Python than we are currently
             # running.

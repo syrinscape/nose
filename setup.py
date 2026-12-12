@@ -13,8 +13,7 @@ if sys.version_info >= (3,):
         from distribute_setup import use_setuptools
         use_setuptools()
 
-    extra = {'use_2to3': True,
-             'test_dirs': test_dirs,
+    extra = {'test_dirs': test_dirs,
              'test_build_dir': 'build/tests',
              'pyversion_patching': True,
              }
@@ -77,6 +76,7 @@ except ImportError:
         )
 
 setup(
+    python_requires=">=3.5",
     name = 'nose',
     version = VERSION,
     author = 'Jason Pellerin',

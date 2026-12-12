@@ -13,10 +13,7 @@ __all__ = ['make_instancemethod', 'cmp_to_key', 'sort_list', 'ClassType',
            'bytes_', 'is_base_exception', 'force_unicode', 'exc_to_unicode',
            'format_exception']
 
-# In Python 3.x, all strings are unicode (the call to 'unicode()' in the 2.x
-# source will be replaced with 'str()' when running 2to3, so this test will
-# then become true)
-UNICODE_STRINGS = (type(unicode()) == type(str()))
+UNICODE_STRINGS = True
 
 if sys.version_info[:2] < (3, 0):
     def force_unicode(s, encoding='UTF-8'):
