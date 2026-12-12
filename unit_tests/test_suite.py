@@ -2,7 +2,7 @@ from nose.config import Config
 from nose import case
 from nose.suite import LazySuite, ContextSuite, ContextSuiteFactory, \
      ContextList
-import imp
+from types import ModuleType
 import sys
 import unittest
 from mock import ResultProxyFactory, ResultProxy
@@ -149,9 +149,9 @@ class TestContextSuite(unittest.TestCase):
         assert context.was_torndown
 
     def test_context_fixtures_for_ancestors(self):
-        top = imp.new_module('top')
-        top.bot = imp.new_module('top.bot')
-        top.bot.end = imp.new_module('top.bot.end')
+        top = ModuleType('top')
+        top.bot = ModuleType('top.bot')
+        top.bot.end = ModuleType('top.bot.end')
 
         sys.modules['top'] = top
         sys.modules['top.bot'] = top.bot
@@ -258,9 +258,9 @@ class TestContextSuite(unittest.TestCase):
 class TestContextSuiteFactory(unittest.TestCase):
             
     def test_ancestry(self):
-        top = imp.new_module('top')
-        top.bot = imp.new_module('top.bot')
-        top.bot.end = imp.new_module('top.bot.end')
+        top = ModuleType('top')
+        top.bot = ModuleType('top.bot')
+        top.bot.end = ModuleType('top.bot.end')
         
         sys.modules['top'] = top
         sys.modules['top.bot'] = top.bot

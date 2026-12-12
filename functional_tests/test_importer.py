@@ -37,6 +37,29 @@ class TestImporter(unittest.TestCase):
         if self.has_symlinks:
             os.unlink(os.path.join(self.dir, 'dir3', 'pak'))
 
+    def test_discovery_runs_both_modules_with_the_same_name(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from nose.loader import TestLoader
+
+        with TemporaryDirectory() as root:
+            names = ("test_first", "test_second")
+            for name in names:
+                directory = Path(root, name)
+                directory.mkdir()
+                (directory / "test_duplicate.py").write_text(
+                    "from pathlib import Path\n"
+                    "def test_run(): Path(__file__).with_suffix('.ran').touch()\n"
+                )
+
+            suite = TestLoader().loadTestsFromName(root)
+            result = unittest.TestResult()
+            suite.run(result)
+            self.assertTrue(result.wasSuccessful(), result.errors)
+            self.assertEqual(result.testsRun, 2)
+            for name in names:
+                self.assertTrue(Path(root, name, "test_duplicate.ran").exists())
+
     def test_import_from_dir(self):
         imp = self.imp
 
@@ -115,7 +138,7 @@ class TestImporter(unittest.TestCase):
         path = os.path.join(self.dir,
                             'package2', 'test_pak', 'test_sub', 'test_mod.py')
         mod = imp.importFromPath(path, 'test_pak.test_sub.test_mod')
-        print mod, dir(mod)
+        print(mod, dir(mod))
         assert 'test_pak' in sys.modules, 'test_pak was not imported?'
         test_pak = sys.modules['test_pak']
         assert hasattr(test_pak, 'test_sub'), "test_pak.test_sub was not set"

@@ -9,7 +9,9 @@ import os
 import sys
 from nose.config import Config
 
-from imp import find_module, load_module, acquire_lock, release_lock
+from _imp import acquire_lock, release_lock
+from importlib.machinery import PathFinder
+from importlib.util import module_from_spec
 
 log = logging.getLogger(__name__)
 
@@ -65,7 +67,7 @@ class Importer(object):
         path = [dir]
         parts = fqname.split('.')
         part_fqname = ''
-        mod = parent = fh = None
+        mod = parent = None
 
         for part in parts:
             if part_fqname == '':
@@ -76,25 +78,25 @@ class Importer(object):
                 acquire_lock()
                 log.debug("find module part %s (%s) in %s",
                           part, part_fqname, path)
-                fh, filename, desc = find_module(part, path)
+                spec = PathFinder.find_spec(part_fqname, path)
+                if spec is None or spec.loader is None:
+                    raise ImportError("No module named %s" % part_fqname)
+
                 old = sys.modules.get(part_fqname)
-                if old is not None:
-                    # test modules frequently have name overlap; make sure
-                    # we get a fresh copy of anything we are trying to load
-                    # from a new path
-                    log.debug("sys.modules has %s as %s", part_fqname, old)
-                    if (self.sameModule(old, filename)
-                        or (self.config.firstPackageWins and
-                            getattr(old, '__path__', None))):
-                        mod = old
-                    else:
-                        del sys.modules[part_fqname]
-                        mod = load_module(part_fqname, fh, filename, desc)
+                if old is not None and (
+                    self.sameModule(old, spec.origin)
+                    or (self.config.firstPackageWins and getattr(old, "__path__", None))
+                ):
+                    mod = old
                 else:
-                    mod = load_module(part_fqname, fh, filename, desc)
+                    mod = module_from_spec(spec)
+                    sys.modules[part_fqname] = mod
+                    try:
+                        spec.loader.exec_module(mod)
+                    except BaseException:
+                        sys.modules.pop(part_fqname, None)
+                        raise
             finally:
-                if fh:
-                    fh.close()
                 release_lock()
             if parent:
                 setattr(parent, part, mod)
